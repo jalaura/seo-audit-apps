@@ -10,7 +10,7 @@ interface CheckoutOptions {
 }
 
 export async function createCheckoutLink(env: Env, options: CheckoutOptions): Promise<string> {
-  const { orderId, orderNumber, email, name, productId, variantId } = options
+  const { orderId, orderNumber, email, name, productId: _productId, variantId } = options
 
   // If no API key configured, return a placeholder
   if (!env.LEMONSQUEEZY_API_KEY) {
@@ -72,7 +72,7 @@ export async function createCheckoutLink(env: Env, options: CheckoutOptions): Pr
     throw new Error('Failed to create checkout')
   }
 
-  const data = await response.json()
+  const data = await response.json() as { data: { attributes: { url: string } } }
   return data.data.attributes.url
 }
 

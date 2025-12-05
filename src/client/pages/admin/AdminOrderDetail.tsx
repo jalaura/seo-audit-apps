@@ -12,7 +12,6 @@ import {
   CheckCircle,
   XCircle,
   HelpCircle,
-  CreditCard,
   FileImage,
   Download,
   Clock,
@@ -68,7 +67,7 @@ export default function AdminOrderDetail() {
     try {
       const response = await api.get(`/api/admin/orders/${orderId}`)
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json() as { data: OrderWithDetails }
         setOrder(data.data)
       }
     } catch (error) {

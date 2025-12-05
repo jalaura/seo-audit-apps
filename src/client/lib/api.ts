@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || ''
+const BASE_URL = (import.meta as unknown as { env: { VITE_API_URL?: string } }).env.VITE_API_URL || ''
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>
@@ -14,13 +14,18 @@ async function request(endpoint: string, options: RequestOptions = {}) {
   }
 
   const token = localStorage.getItem('auth_token')
-  const headers: HeadersInit = {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...init.headers,
   }
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`
+  }
+
+  // Merge with existing headers if any
+  if (init.headers) {
+    const existingHeaders = init.headers as Record<string, string>
+    Object.assign(headers, existingHeaders)
   }
 
   return fetch(url, {
@@ -70,7 +75,7 @@ export async function uploadFile(endpoint: string, file: File, additionalData?: 
   }
 
   const token = localStorage.getItem('auth_token')
-  const headers: HeadersInit = {}
+  const headers: Record<string, string> = {}
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`

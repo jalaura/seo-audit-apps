@@ -103,11 +103,11 @@ export default function JobRequestForm({ onSuccess }: JobRequestFormProps) {
       })
 
       if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.message || 'Failed to submit request')
+        const errorData = await response.json() as { message?: string }
+        throw new Error(errorData.message || 'Failed to submit request')
       }
 
-      const orderData = await response.json()
+      const orderData = await response.json() as { data?: { id: string } }
 
       // Link uploaded files to the order
       if (uploadedFileKeys.length > 0 && orderData.data?.id) {

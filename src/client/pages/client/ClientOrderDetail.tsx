@@ -37,7 +37,7 @@ export default function ClientOrderDetail() {
     try {
       const response = await api.get(`/api/client/orders/${orderId}`)
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json() as { data: OrderWithDetails }
         setOrder(data.data)
       }
     } catch (error) {
@@ -146,6 +146,54 @@ export default function ClientOrderDetail() {
           statusHistory={order.status_history}
           orientation="horizontal"
         />
+        <div className="relative">
+          {/* Progress line */}
+          <div className="absolute top-4 left-0 right-0 h-1 bg-surface-200 rounded">
+            <div
+              className="h-full bg-brand-600 rounded transition-all duration-500"
+              style={{
+                width: `${Math.max(0, (currentStageIndex / (stages.length - 1)) * 100)}%`,
+              }}
+            />
+          </div>
+
+          {/* Stage dots */}
+          <div className="relative flex justify-between">
+            {stages.map((stage, index) => {
+              const isCompleted = index < currentStageIndex
+              const isCurrent = index === currentStageIndex
+
+              return (
+                <div key={stage.key} className="flex flex-col items-center">
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                      isCompleted
+                        ? 'bg-brand-600 text-white'
+                        : isCurrent
+                        ? 'bg-brand-600 text-white ring-4 ring-brand-100'
+                        : 'bg-surface-200 text-surface-400'
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <CheckCircle className="w-4 h-4" />
+                    ) : isCurrent ? (
+                      <Clock className="w-4 h-4" />
+                    ) : (
+                      <span className="text-xs">{index + 1}</span>
+                    )}
+                  </div>
+                  <span
+                    className={`mt-2 text-xs font-medium ${
+                      isCurrent ? 'text-brand-600' : 'text-surface-500'
+                    }`}
+                  >
+                    {stage.label}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

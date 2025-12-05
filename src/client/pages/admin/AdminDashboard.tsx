@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ClipboardList, Clock, CheckCircle, DollarSign, ArrowRight } from 'lucide-react'
+import { ClipboardList, Clock, CheckCircle, ArrowRight } from 'lucide-react'
 import { api } from '../../lib/api'
 import { Order } from '../../../shared/types'
 import { formatRelativeTime, getStatusLabel, getStatusColor } from '../../lib/utils'
@@ -32,12 +32,12 @@ export default function AdminDashboard() {
       ])
 
       if (statsRes.ok) {
-        const statsData = await statsRes.json()
+        const statsData = await statsRes.json() as { data: DashboardStats }
         setStats(statsData.data)
       }
 
       if (ordersRes.ok) {
-        const ordersData = await ordersRes.json()
+        const ordersData = await ordersRes.json() as { data?: Order[] }
         setRecentOrders(ordersData.data || [])
       }
     } catch (error) {

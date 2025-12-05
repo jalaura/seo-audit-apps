@@ -6,7 +6,7 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "modelsmagix-db"
-database_id = "your-database-id-here"
+database_id = "74115ce3-3bea-45ad-b15a-890f578159e7"
 
 # R2 Storage bucket for file uploads
 [[r2_buckets]]
@@ -24,7 +24,7 @@ vars = { APP_URL = "http://localhost:3000" }
 
 # Production environment
 [env.production]
-vars = { APP_URL = "https://modelsmagix.com" }
+vars = { APP_URL = "https://app.modelsmagix.com" }
 
 # Pages configuration for full-stack deployment
 # [site]
