@@ -20,7 +20,7 @@ export default function ClientDashboard() {
     try {
       const response = await api.get('/api/client/orders')
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json() as { data?: Order[] }
         setOrders(data.data || [])
       }
     } catch (error) {

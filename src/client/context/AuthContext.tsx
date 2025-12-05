@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const response = await api.get('/api/auth/me')
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json() as { user: User }
         setUser(data.user)
       } else {
         localStorage.removeItem('auth_token')
@@ -55,11 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await api.post(endpoint, { email, password })
 
     if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.message || 'Login failed')
+      const errorData = await response.json() as { message?: string }
+      throw new Error(errorData.message || 'Login failed')
     }
 
-    const data = await response.json()
+    const data = await response.json() as { token: string; user: User }
     localStorage.setItem('auth_token', data.token)
     setUser(data.user)
   }

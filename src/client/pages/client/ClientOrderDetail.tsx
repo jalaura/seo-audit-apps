@@ -46,7 +46,7 @@ export default function ClientOrderDetail() {
     try {
       const response = await api.get(`/api/client/orders/${orderId}`)
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json() as { data: OrderWithDetails }
         setOrder(data.data)
       }
     } catch (error) {
@@ -167,7 +167,6 @@ export default function ClientOrderDetail() {
             {stages.map((stage, index) => {
               const isCompleted = index < currentStageIndex
               const isCurrent = index === currentStageIndex
-              const isPending = index > currentStageIndex
 
               return (
                 <div key={stage.key} className="flex flex-col items-center">

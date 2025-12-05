@@ -3,7 +3,6 @@ import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { Sparkles, ArrowLeft, Shield } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Button from '../../components/ui/Button'
-import Input from '../../components/ui/Input'
 
 export default function AdminLoginPage() {
   const navigate = useNavigate()
