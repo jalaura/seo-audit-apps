@@ -19,7 +19,7 @@ vars = { APP_URL = "http://localhost:3000" }
 
 # Production environment
 [env.production]
-vars = { APP_URL = "https://modelsmagix.com" }
+vars = { APP_URL = "https://app.modelsmagix.com" }
 
 # Pages configuration for full-stack deployment
 # [site]
