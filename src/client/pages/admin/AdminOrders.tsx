@@ -2,11 +2,10 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from '../../lib/api'
-import { Order, OrderStatus } from '../../../shared/types'
+import { Order } from '../../../shared/types'
 import { formatRelativeTime, getStatusLabel, getStatusColor } from '../../lib/utils'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Badge from '../../components/ui/Badge'
-import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Button from '../../components/ui/Button'
 
@@ -56,7 +55,7 @@ export default function AdminOrders() {
       const response = await api.get('/api/admin/orders', { params })
 
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json() as { data?: Order[]; totalPages?: number }
         setOrders(data.data || [])
         setTotalPages(data.totalPages || 1)
       }
