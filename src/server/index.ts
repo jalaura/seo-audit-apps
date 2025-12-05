@@ -10,6 +10,7 @@ import { fileRoutes } from './routes/files'
 
 export interface Env {
   DB: D1Database
+  FILES_BUCKET: R2Bucket
   JWT_SECRET: string
   APP_URL: string
   APP_NAME: string
@@ -27,9 +28,30 @@ const app = new Hono<{ Bindings: Env }>()
 // Middleware
 app.use('*', logger())
 app.use('/api/*', cors({
-  origin: '*',
+  origin: (origin, c) => {
+    // Allow requests from the configured APP_URL
+    const appUrl = c.env.APP_URL || 'http://localhost:3000'
+    const allowedOrigins = [
+      appUrl,
+      'http://localhost:3000',
+      'http://localhost:5173',
+    ]
+
+    // In production, only allow the configured APP_URL
+    if (appUrl.includes('modelsmagix.com')) {
+      return appUrl
+    }
+
+    // In development, allow localhost origins
+    if (origin && allowedOrigins.includes(origin)) {
+      return origin
+    }
+
+    return appUrl
+  },
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
 }))
 
 // Health check

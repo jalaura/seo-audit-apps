@@ -83,6 +83,15 @@ export default function LoginPage() {
                 required
               />
 
+              <div className="text-right">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm text-brand-600 hover:text-brand-700"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
               {error && (
                 <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</p>
               )}

@@ -15,6 +15,7 @@ interface AuthContextType {
   isLoading: boolean
   login: (email: string, password: string, isAdmin?: boolean) => Promise<void>
   logout: () => void
+  setAuthData: (token: string, user: User) => void
   isAuthenticated: boolean
 }
 
@@ -69,6 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }
 
+  function setAuthData(token: string, userData: User) {
+    localStorage.setItem('auth_token', token)
+    setUser(userData)
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -76,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         login,
         logout,
+        setAuthData,
         isAuthenticated: !!user,
       }}
     >
