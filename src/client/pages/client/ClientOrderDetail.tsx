@@ -9,8 +9,6 @@ import {
   Download,
   FileImage,
   CreditCard,
-  CheckCircle,
-  Clock,
   ExternalLink
 } from 'lucide-react'
 import { api } from '../../lib/api'
@@ -20,15 +18,7 @@ import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Textarea from '../../components/ui/Textarea'
-
-const stages = [
-  { key: 'PENDING_REVIEW', label: 'Submitted' },
-  { key: 'APPROVED', label: 'Approved' },
-  { key: 'AWAITING_PAYMENT', label: 'Payment' },
-  { key: 'IN_PRODUCTION', label: 'Production' },
-  { key: 'REVIEWING_DRAFTS', label: 'Review' },
-  { key: 'COMPLETED', label: 'Complete' },
-]
+import OrderTimeline from '../../components/ui/OrderTimeline'
 
 export default function ClientOrderDetail() {
   const { orderId } = useParams()
@@ -95,7 +85,6 @@ export default function ClientOrderDetail() {
     )
   }
 
-  const currentStageIndex = stages.findIndex((s) => s.key === order.status)
   const draftFiles = order.files?.filter((f) => f.file_type === 'draft') || []
   const finalFiles = order.files?.filter((f) => f.file_type === 'final') || []
 
@@ -151,55 +140,11 @@ export default function ClientOrderDetail() {
       {/* Progress Tracker */}
       <div className="card">
         <h2 className="text-lg font-semibold text-surface-900 mb-6">Project Progress</h2>
-        <div className="relative">
-          {/* Progress line */}
-          <div className="absolute top-4 left-0 right-0 h-1 bg-surface-200 rounded">
-            <div
-              className="h-full bg-brand-600 rounded transition-all duration-500"
-              style={{
-                width: `${Math.max(0, (currentStageIndex / (stages.length - 1)) * 100)}%`,
-              }}
-            />
-          </div>
-
-          {/* Stage dots */}
-          <div className="relative flex justify-between">
-            {stages.map((stage, index) => {
-              const isCompleted = index < currentStageIndex
-              const isCurrent = index === currentStageIndex
-              const isPending = index > currentStageIndex
-
-              return (
-                <div key={stage.key} className="flex flex-col items-center">
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                      isCompleted
-                        ? 'bg-brand-600 text-white'
-                        : isCurrent
-                        ? 'bg-brand-600 text-white ring-4 ring-brand-100'
-                        : 'bg-surface-200 text-surface-400'
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <CheckCircle className="w-4 h-4" />
-                    ) : isCurrent ? (
-                      <Clock className="w-4 h-4" />
-                    ) : (
-                      <span className="text-xs">{index + 1}</span>
-                    )}
-                  </div>
-                  <span
-                    className={`mt-2 text-xs font-medium ${
-                      isCurrent ? 'text-brand-600' : 'text-surface-500'
-                    }`}
-                  >
-                    {stage.label}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
+        <OrderTimeline
+          currentStatus={order.status}
+          statusHistory={order.status_history}
+          orientation="horizontal"
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

@@ -8,6 +8,11 @@ binding = "DB"
 database_name = "modelsmagix-db"
 database_id = "your-database-id-here"
 
+# R2 Storage bucket for file uploads
+[[r2_buckets]]
+binding = "FILES_BUCKET"
+bucket_name = "modelsmagix-files"
+
 # Environment variables (set these in Cloudflare dashboard for production)
 [vars]
 APP_URL = "http://localhost:3000"

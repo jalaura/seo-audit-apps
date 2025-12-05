@@ -3,7 +3,28 @@ import { Env } from '../index'
 import { authMiddleware, adminMiddleware } from '../middleware/auth'
 import { generateId } from '../lib/utils'
 import { createCheckoutLink } from '../services/lemonsqueezy'
-import { sendPaymentLinkEmail, sendMessageNotificationEmail } from '../services/email'
+import { sendPaymentLinkEmail, sendMessageNotificationEmail, sendStatusUpdateEmail } from '../services/email'
+
+// Status labels for email notifications
+const STATUS_LABELS: Record<string, string> = {
+  PENDING_REVIEW: 'Pending Review',
+  AWAITING_CLIENT_INFO: 'Awaiting Your Information',
+  APPROVED: 'Approved',
+  AWAITING_PAYMENT: 'Awaiting Payment',
+  IN_PRODUCTION: 'In Production',
+  REVIEWING_DRAFTS: 'Review Drafts Ready',
+  FINAL_DELIVERY: 'Final Delivery Ready',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+}
+
+// Statuses that should trigger email notifications
+const NOTIFY_STATUSES = [
+  'IN_PRODUCTION',
+  'REVIEWING_DRAFTS',
+  'FINAL_DELIVERY',
+  'COMPLETED',
+]
 
 export const adminRoutes = new Hono<{ Bindings: Env }>()
 
@@ -123,6 +144,13 @@ adminRoutes.patch('/orders/:orderId/status', async (c) => {
       return c.json({ error: 'Status is required' }, 400)
     }
 
+    // Get order before update
+    const order = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first()
+
+    if (!order) {
+      return c.json({ error: 'Order not found' }, 404)
+    }
+
     // Update order
     await c.env.DB.prepare(
       'UPDATE orders SET status = ?, updated_at = datetime("now") WHERE id = ?'
@@ -134,11 +162,26 @@ adminRoutes.patch('/orders/:orderId/status', async (c) => {
       VALUES (?, ?, ?, ?, ?)
     `).bind(generateId(), orderId, status, user.email, notes || null).run()
 
-    const order = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first()
+    // Send email notification for important status changes
+    if (NOTIFY_STATUSES.includes(status)) {
+      try {
+        await sendStatusUpdateEmail(c.env, {
+          to: order.client_email as string,
+          name: order.client_name as string,
+          orderNumber: order.order_number as string,
+          status,
+          statusLabel: STATUS_LABELS[status] || status,
+        })
+      } catch (e) {
+        console.error('Failed to send status update email:', e)
+      }
+    }
+
+    const updatedOrder = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first()
 
     return c.json({
       success: true,
-      data: order,
+      data: updatedOrder,
     })
   } catch (error) {
     console.error('Update status error:', error)

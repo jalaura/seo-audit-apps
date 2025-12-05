@@ -5,6 +5,9 @@ import { AuthProvider } from './context/AuthContext'
 import LandingPage from './pages/public/LandingPage'
 import LoginPage from './pages/auth/LoginPage'
 import AdminLoginPage from './pages/auth/AdminLoginPage'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from './pages/auth/ResetPasswordPage'
+import SetPasswordPage from './pages/auth/SetPasswordPage'
 
 // Admin pages
 import AdminLayout from './pages/admin/AdminLayout'
@@ -29,6 +32,9 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/set-password" element={<SetPasswordPage />} />
 
         {/* Admin routes */}
         <Route

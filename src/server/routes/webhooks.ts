@@ -107,10 +107,9 @@ async function handleOrderCreated(env: Env, payload: any) {
   ).bind((order.client_email as string).toLowerCase()).first()
 
   if (!user) {
-    // Create client account
-    const password = generatePassword()
-    const passwordHash = await hashPassword(password)
+    // Create client account with placeholder password (user will set via email link)
     const userId = generateId()
+    const tempPasswordHash = await hashPassword(generatePassword(32)) // Placeholder, will be replaced
 
     await env.DB.prepare(`
       INSERT INTO users (id, email, password_hash, name, phone, role)
@@ -118,7 +117,7 @@ async function handleOrderCreated(env: Env, payload: any) {
     `).bind(
       userId,
       (order.client_email as string).toLowerCase(),
-      passwordHash,
+      tempPasswordHash,
       order.client_name,
       order.client_phone,
       'client'
@@ -129,14 +128,29 @@ async function handleOrderCreated(env: Env, payload: any) {
       'UPDATE orders SET client_id = ? WHERE id = ?'
     ).bind(userId, orderId).run()
 
-    // Send welcome email with credentials
+    // Generate password setup token (same as reset token, but for new accounts)
+    const setupToken = generatePassword(32)
+    const encoder = new TextEncoder()
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(setupToken))
+    const tokenHash = Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('')
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 hours
+
+    await env.DB.prepare(`
+      INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(generateId(), userId, tokenHash, expiresAt).run()
+
+    // Send welcome email with password setup link
+    const setupUrl = `${env.APP_URL}/set-password?token=${setupToken}&email=${encodeURIComponent(order.client_email as string)}`
     try {
       await sendWelcomeEmail(env, {
         to: order.client_email as string,
         name: order.client_name as string,
         orderNumber: order.order_number as string,
         email: order.client_email as string,
-        password,
+        setupUrl,
       })
     } catch (e) {
       console.error('Failed to send welcome email:', e)

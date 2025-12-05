@@ -1,10 +1,22 @@
 import { Hono } from 'hono'
 import { Env } from '../index'
 import { createToken, verifyToken } from '../lib/jwt'
-import { hashPassword, verifyPassword, generateId } from '../lib/utils'
+import { hashPassword, verifyPassword, generateId, generatePassword } from '../lib/utils'
 import { authMiddleware } from '../middleware/auth'
+import { sendPasswordResetEmail } from '../services/email'
 
 export const authRoutes = new Hono<{ Bindings: Env }>()
+
+// Generate a secure reset token
+async function generateResetToken(): Promise<{ token: string; hash: string }> {
+  const token = generatePassword(32) // Use random string generator
+  const encoder = new TextEncoder()
+  const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(token))
+  const hash = Array.from(new Uint8Array(hashBuffer))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('')
+  return { token, hash }
+}
 
 // Client login
 authRoutes.post('/login', async (c) => {
@@ -198,5 +210,199 @@ authRoutes.post('/register', async (c) => {
   } catch (error) {
     console.error('Registration error:', error)
     return c.json({ error: 'Registration failed' }, 500)
+  }
+})
+
+// Request password reset
+authRoutes.post('/forgot-password', async (c) => {
+  try {
+    const { email } = await c.req.json()
+
+    if (!email) {
+      return c.json({ error: 'Email is required' }, 400)
+    }
+
+    // Find user
+    const user = await c.env.DB.prepare(
+      'SELECT * FROM users WHERE email = ?'
+    ).bind(email.toLowerCase()).first()
+
+    // Always return success to prevent email enumeration
+    if (!user) {
+      return c.json({
+        success: true,
+        message: 'If an account exists with this email, you will receive a password reset link.',
+      })
+    }
+
+    // Generate reset token
+    const { token, hash } = await generateResetToken()
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString() // 1 hour
+
+    // Invalidate any existing tokens for this user
+    await c.env.DB.prepare(
+      'DELETE FROM password_reset_tokens WHERE user_id = ?'
+    ).bind(user.id).run()
+
+    // Save new token
+    await c.env.DB.prepare(`
+      INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(generateId(), user.id, hash, expiresAt).run()
+
+    // Send email
+    const resetUrl = `${c.env.APP_URL}/reset-password?token=${token}&email=${encodeURIComponent(user.email as string)}`
+    try {
+      await sendPasswordResetEmail(c.env, {
+        to: user.email as string,
+        name: user.name as string,
+        resetUrl,
+      })
+    } catch (e) {
+      console.error('Failed to send reset email:', e)
+    }
+
+    return c.json({
+      success: true,
+      message: 'If an account exists with this email, you will receive a password reset link.',
+    })
+  } catch (error) {
+    console.error('Forgot password error:', error)
+    return c.json({ error: 'Failed to process request' }, 500)
+  }
+})
+
+// Reset password with token
+authRoutes.post('/reset-password', async (c) => {
+  try {
+    const { email, token, password } = await c.req.json()
+
+    if (!email || !token || !password) {
+      return c.json({ error: 'Email, token, and password are required' }, 400)
+    }
+
+    if (password.length < 8) {
+      return c.json({ error: 'Password must be at least 8 characters' }, 400)
+    }
+
+    // Find user
+    const user = await c.env.DB.prepare(
+      'SELECT * FROM users WHERE email = ?'
+    ).bind(email.toLowerCase()).first()
+
+    if (!user) {
+      return c.json({ error: 'Invalid or expired reset link' }, 400)
+    }
+
+    // Hash the provided token to compare
+    const encoder = new TextEncoder()
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(token))
+    const tokenHash = Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('')
+
+    // Find valid token
+    const resetToken = await c.env.DB.prepare(`
+      SELECT * FROM password_reset_tokens
+      WHERE user_id = ? AND token_hash = ? AND used_at IS NULL AND expires_at > datetime('now')
+    `).bind(user.id, tokenHash).first()
+
+    if (!resetToken) {
+      return c.json({ error: 'Invalid or expired reset link' }, 400)
+    }
+
+    // Hash new password and update user
+    const passwordHash = await hashPassword(password)
+    await c.env.DB.prepare(
+      'UPDATE users SET password_hash = ?, updated_at = datetime("now") WHERE id = ?'
+    ).bind(passwordHash, user.id).run()
+
+    // Mark token as used
+    await c.env.DB.prepare(
+      'UPDATE password_reset_tokens SET used_at = datetime("now") WHERE id = ?'
+    ).bind(resetToken.id).run()
+
+    return c.json({
+      success: true,
+      message: 'Password has been reset successfully. You can now log in.',
+    })
+  } catch (error) {
+    console.error('Reset password error:', error)
+    return c.json({ error: 'Failed to reset password' }, 500)
+  }
+})
+
+// Create password (for new accounts via payment webhook)
+authRoutes.post('/set-password', async (c) => {
+  try {
+    const { email, token, password } = await c.req.json()
+
+    if (!email || !token || !password) {
+      return c.json({ error: 'Email, token, and password are required' }, 400)
+    }
+
+    if (password.length < 8) {
+      return c.json({ error: 'Password must be at least 8 characters' }, 400)
+    }
+
+    // Use the same flow as reset password
+    const encoder = new TextEncoder()
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(token))
+    const tokenHash = Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('')
+
+    const user = await c.env.DB.prepare(
+      'SELECT * FROM users WHERE email = ?'
+    ).bind(email.toLowerCase()).first()
+
+    if (!user) {
+      return c.json({ error: 'Invalid or expired link' }, 400)
+    }
+
+    const resetToken = await c.env.DB.prepare(`
+      SELECT * FROM password_reset_tokens
+      WHERE user_id = ? AND token_hash = ? AND used_at IS NULL AND expires_at > datetime('now')
+    `).bind(user.id, tokenHash).first()
+
+    if (!resetToken) {
+      return c.json({ error: 'Invalid or expired link' }, 400)
+    }
+
+    // Hash password and update user
+    const passwordHash = await hashPassword(password)
+    await c.env.DB.prepare(
+      'UPDATE users SET password_hash = ?, updated_at = datetime("now") WHERE id = ?'
+    ).bind(passwordHash, user.id).run()
+
+    // Mark token as used
+    await c.env.DB.prepare(
+      'UPDATE password_reset_tokens SET used_at = datetime("now") WHERE id = ?'
+    ).bind(resetToken.id).run()
+
+    // Create login token
+    const authToken = await createToken(
+      {
+        sub: user.id as string,
+        email: user.email as string,
+        name: user.name as string,
+        role: user.role as 'client' | 'admin',
+      },
+      c.env.JWT_SECRET
+    )
+
+    return c.json({
+      success: true,
+      token: authToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
+    })
+  } catch (error) {
+    console.error('Set password error:', error)
+    return c.json({ error: 'Failed to set password' }, 500)
   }
 })

@@ -68,7 +68,32 @@ export default function JobRequestForm({ onSuccess }: JobRequestFormProps) {
     setIsSubmitting(true)
 
     try {
-      // Create the order first
+      // Generate a temporary order ID for file uploads
+      const tempOrderId = crypto.randomUUID()
+      const uploadedFileKeys: string[] = []
+
+      // Upload files first using public endpoint
+      if (files.length > 0) {
+        for (const file of files) {
+          const formDataObj = new FormData()
+          formDataObj.append('file', file)
+          formDataObj.append('temp_order_id', tempOrderId)
+
+          const uploadResponse = await fetch('/api/files/upload-public', {
+            method: 'POST',
+            body: formDataObj,
+          })
+
+          if (uploadResponse.ok) {
+            const uploadData = await uploadResponse.json()
+            if (uploadData.data?.r2_key) {
+              uploadedFileKeys.push(uploadData.data.r2_key)
+            }
+          }
+        }
+      }
+
+      // Create the order
       const response = await api.post('/api/orders', {
         client_name: formData.name,
         client_email: formData.email,
@@ -84,19 +109,13 @@ export default function JobRequestForm({ onSuccess }: JobRequestFormProps) {
 
       const orderData = await response.json()
 
-      // Upload files if any
-      if (files.length > 0 && orderData.data?.id) {
-        for (const file of files) {
-          const formDataObj = new FormData()
-          formDataObj.append('file', file)
-          formDataObj.append('order_id', orderData.data.id)
-          formDataObj.append('file_type', 'reference')
-
-          await fetch('/api/files/upload', {
-            method: 'POST',
-            body: formDataObj,
-          })
-        }
+      // Link uploaded files to the order
+      if (uploadedFileKeys.length > 0 && orderData.data?.id) {
+        await api.post('/api/files/link-temp-files', {
+          order_id: orderData.data.id,
+          temp_order_id: tempOrderId,
+          file_keys: uploadedFileKeys,
+        })
       }
 
       onSuccess()

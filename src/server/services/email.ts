@@ -104,10 +104,9 @@ export async function sendWelcomeEmail(env: Env, data: {
   name: string
   orderNumber: string
   email: string
-  password: string
+  setupUrl: string
 }): Promise<void> {
-  const { to, name, orderNumber, email, password } = data
-  const loginUrl = `${env.APP_URL}/login`
+  const { to, name, orderNumber, email, setupUrl } = data
 
   const html = `
     <!DOCTYPE html>
@@ -127,16 +126,13 @@ export async function sendWelcomeEmail(env: Env, data: {
 
       <p>Thank you for your payment! Your order <strong>#${orderNumber}</strong> is now in production.</p>
 
-      <p>We've created your client account so you can track your project progress:</p>
-
-      <div style="background-color: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-        <p style="margin: 0 0 10px 0;"><strong>Email:</strong> ${email}</p>
-        <p style="margin: 0;"><strong>Password:</strong> ${password}</p>
-      </div>
+      <p>We've created your client account. Click the button below to set up your password and access your dashboard:</p>
 
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${loginUrl}" style="display: inline-block; background-color: #d946ef; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600;">Access Your Dashboard</a>
+        <a href="${setupUrl}" style="display: inline-block; background-color: #d946ef; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600;">Set Up Your Password</a>
       </div>
+
+      <p style="font-size: 12px; color: #666;">This link will expire in 24 hours. Your account email: ${email}</p>
 
       <p>In your dashboard, you can:</p>
       <ul>
@@ -145,8 +141,6 @@ export async function sendWelcomeEmail(env: Env, data: {
         <li>Communicate with our team</li>
         <li>Start new projects</li>
       </ul>
-
-      <p style="color: #d946ef; font-weight: 600;">Please save your login credentials somewhere safe.</p>
 
       <p>If you have any questions, simply reply to this email.</p>
 
@@ -162,9 +156,60 @@ export async function sendWelcomeEmail(env: Env, data: {
 
   await sendEmail(env, {
     to,
-    subject: `Welcome to ModelsMAGIX - Your Dashboard Access`,
+    subject: `Welcome to ModelsMAGIX - Set Up Your Password`,
     html,
-    text: `Hi ${name}, Welcome to ModelsMAGIX! Your order #${orderNumber} is in production. Login: ${loginUrl} Email: ${email} Password: ${password}`,
+    text: `Hi ${name}, Welcome to ModelsMAGIX! Your order #${orderNumber} is in production. Set up your password: ${setupUrl}`,
+  })
+}
+
+export async function sendPasswordResetEmail(env: Env, data: {
+  to: string
+  name: string
+  resetUrl: string
+}): Promise<void> {
+  const { to, name, resetUrl } = data
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="text-align: center; margin-bottom: 30px;">
+        <h1 style="color: #d946ef; margin: 0;">ModelsMAGIX</h1>
+      </div>
+
+      <h2 style="color: #1a1a1a;">Reset Your Password</h2>
+
+      <p>Hi ${name},</p>
+
+      <p>We received a request to reset your password. Click the button below to create a new password:</p>
+
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${resetUrl}" style="display: inline-block; background-color: #d946ef; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600;">Reset Password</a>
+      </div>
+
+      <p>This link will expire in 1 hour.</p>
+
+      <p>If you didn't request this password reset, you can safely ignore this email. Your password will not be changed.</p>
+
+      <p>Best regards,<br>The ModelsMAGIX Team</p>
+
+      <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
+      <p style="font-size: 12px; color: #666;">
+        This email was sent to ${to}. If you didn't request a password reset, please ignore this email.
+      </p>
+    </body>
+    </html>
+  `
+
+  await sendEmail(env, {
+    to,
+    subject: 'Reset Your ModelsMAGIX Password',
+    html,
+    text: `Hi ${name}, Reset your ModelsMAGIX password: ${resetUrl}. This link expires in 1 hour.`,
   })
 }
 
