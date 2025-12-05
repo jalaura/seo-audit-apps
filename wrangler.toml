@@ -6,7 +6,7 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "modelsmagix-db"
-database_id = "your-database-id-here"
+database_id = "74115ce3-3bea-45ad-b15a-890f578159e7"
 
 # Environment variables (set these in Cloudflare dashboard for production)
 [vars]
