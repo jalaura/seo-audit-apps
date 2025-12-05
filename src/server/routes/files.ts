@@ -68,7 +68,6 @@ fileRoutes.post('/upload', authMiddleware, async (c) => {
     // Generate unique file ID and path
     const fileId = generateId()
     const extension = getExtension(file.name)
-    const sanitizedName = sanitizeFilename(file.name)
     const r2Key = `orders/${orderId}/${fileType}/${fileId}${extension ? '.' + extension : ''}`
 
     // Upload to R2
@@ -306,8 +305,7 @@ fileRoutes.post('/upload-public', async (c) => {
 // Link temporary files to an order (called after order creation)
 fileRoutes.post('/link-temp-files', async (c) => {
   try {
-    const { order_id, temp_order_id, file_keys } = await c.req.json()
-
+    const { order_id, file_keys } = await c.req.json()
     if (!order_id || !file_keys || !Array.isArray(file_keys)) {
       return c.json({ error: 'order_id and file_keys are required' }, 400)
     }
