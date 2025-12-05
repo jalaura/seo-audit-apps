@@ -1,0 +1,15 @@
+# Local development secrets for Cloudflare Workers
+# Copy this to .dev.vars and fill in your values
+
+JWT_SECRET=dev-secret-change-in-production
+ADMIN_EMAIL=admin@modelsmagix.com
+ADMIN_PASSWORD_HASH=
+
+# LemonSqueezy (optional for local dev)
+LEMONSQUEEZY_API_KEY=
+LEMONSQUEEZY_STORE_ID=
+LEMONSQUEEZY_WEBHOOK_SECRET=
+
+# Resend (optional for local dev)
+RESEND_API_KEY=
+FROM_EMAIL=ModelsMAGIX <noreply@modelsmagix.com>
