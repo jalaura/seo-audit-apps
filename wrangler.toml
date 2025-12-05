@@ -1,0 +1,26 @@
+name = "modelsmagix-api"
+main = "src/server/index.ts"
+compatibility_date = "2024-11-01"
+
+# D1 Database binding
+[[d1_databases]]
+binding = "DB"
+database_name = "modelsmagix-db"
+database_id = "your-database-id-here"
+
+# Environment variables (set these in Cloudflare dashboard for production)
+[vars]
+APP_URL = "http://localhost:3000"
+APP_NAME = "ModelsMAGIX"
+
+# Development environment
+[env.development]
+vars = { APP_URL = "http://localhost:3000" }
+
+# Production environment
+[env.production]
+vars = { APP_URL = "https://modelsmagix.com" }
+
+# Pages configuration for full-stack deployment
+# [site]
+# bucket = "./dist"
