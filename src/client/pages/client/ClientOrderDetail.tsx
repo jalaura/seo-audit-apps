@@ -9,7 +9,8 @@ import {
   Download,
   FileImage,
   CreditCard,
-  ExternalLink
+  ExternalLink,
+  Clock
 } from 'lucide-react'
 import { api } from '../../lib/api'
 import { OrderWithDetails } from '../../../shared/types'
@@ -170,6 +171,21 @@ export default function ClientOrderDetail() {
                   <p className="font-medium text-surface-900">{formatDateTime(order.created_at)}</p>
                 </div>
               </div>
+              {order.estimated_delivery && (
+                <div className="flex items-center gap-3">
+                  <Clock className="w-5 h-5 text-surface-400" />
+                  <div>
+                    <p className="text-sm text-surface-500">Estimated Delivery</p>
+                    <p className="font-medium text-surface-900">
+                      {new Date(order.estimated_delivery).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
             {order.notes && (
               <div className="mt-4 pt-4 border-t border-surface-200">
@@ -282,6 +298,27 @@ export default function ClientOrderDetail() {
 
         {/* Sidebar */}
         <div className="space-y-6">
+          {/* Estimated Delivery Banner */}
+          {order.estimated_delivery && order.status !== 'COMPLETED' && order.status !== 'CANCELLED' && (
+            <div className="card bg-brand-50 border-brand-200">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-brand-100 rounded-lg">
+                  <Clock className="w-5 h-5 text-brand-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-brand-700">Estimated Delivery</p>
+                  <p className="font-semibold text-brand-900">
+                    {new Date(order.estimated_delivery).toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Need Help */}
           <div className="card bg-surface-50 border-0">
             <MessageSquare className="w-8 h-8 text-brand-600 mb-3" />

@@ -253,6 +253,70 @@ adminRoutes.post('/orders/:orderId/approve', async (c) => {
   }
 })
 
+// Update order details (estimated delivery, assigned to)
+adminRoutes.patch('/orders/:orderId', async (c) => {
+  try {
+    const orderId = c.req.param('orderId')
+    const updates = await c.req.json()
+
+    const order = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first()
+
+    if (!order) {
+      return c.json({ error: 'Order not found' }, 404)
+    }
+
+    // Build update query dynamically
+    const allowedFields = ['estimated_delivery', 'assigned_to', 'notes']
+    const setClauses: string[] = []
+    const values: any[] = []
+
+    for (const field of allowedFields) {
+      if (updates[field] !== undefined) {
+        setClauses.push(`${field} = ?`)
+        values.push(updates[field] || null)
+      }
+    }
+
+    if (setClauses.length === 0) {
+      return c.json({ error: 'No valid fields to update' }, 400)
+    }
+
+    setClauses.push('updated_at = datetime("now")')
+    values.push(orderId)
+
+    await c.env.DB.prepare(
+      `UPDATE orders SET ${setClauses.join(', ')} WHERE id = ?`
+    ).bind(...values).run()
+
+    const updatedOrder = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first()
+
+    return c.json({
+      success: true,
+      data: updatedOrder,
+    })
+  } catch (error) {
+    console.error('Update order error:', error)
+    return c.json({ error: 'Failed to update order' }, 500)
+  }
+})
+
+// Get team members (admin users) for assignment dropdown
+adminRoutes.get('/team', async (c) => {
+  try {
+    const admins = await c.env.DB.prepare(
+      'SELECT id, name, email FROM users WHERE role = ?'
+    ).bind('admin').all()
+
+    return c.json({
+      success: true,
+      data: admins.results,
+    })
+  } catch (error) {
+    console.error('Get team error:', error)
+    return c.json({ error: 'Failed to fetch team' }, 500)
+  }
+})
+
 // Send message to client
 adminRoutes.post('/orders/:orderId/messages', async (c) => {
   try {

@@ -14,7 +14,10 @@ import {
   HelpCircle,
   CreditCard,
   FileImage,
-  Download
+  Download,
+  Clock,
+  Users,
+  Save
 } from 'lucide-react'
 import { api } from '../../lib/api'
 import { OrderWithDetails, OrderStatus } from '../../../shared/types'
@@ -25,6 +28,8 @@ import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import Textarea from '../../components/ui/Textarea'
 import FileUpload from '../../components/ui/FileUpload'
+import Input from '../../components/ui/Input'
+import Select from '../../components/ui/Select'
 
 export default function AdminOrderDetail() {
   const { orderId } = useParams()
@@ -41,9 +46,23 @@ export default function AdminOrderDetail() {
   const [uploadFiles, setUploadFiles] = useState<File[]>([])
   const [uploadType, setUploadType] = useState<'draft' | 'final'>('draft')
 
+  // Order settings
+  const [estimatedDelivery, setEstimatedDelivery] = useState('')
+  const [assignedTo, setAssignedTo] = useState('')
+  const [teamMembers, setTeamMembers] = useState<{ id: string; name: string; email: string }[]>([])
+  const [isSavingSettings, setIsSavingSettings] = useState(false)
+
   useEffect(() => {
     fetchOrder()
+    fetchTeamMembers()
   }, [orderId])
+
+  useEffect(() => {
+    if (order) {
+      setEstimatedDelivery(order.estimated_delivery || '')
+      setAssignedTo(order.assigned_to || '')
+    }
+  }, [order])
 
   async function fetchOrder() {
     try {
@@ -56,6 +75,35 @@ export default function AdminOrderDetail() {
       console.error('Failed to fetch order:', error)
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  async function fetchTeamMembers() {
+    try {
+      const response = await api.get('/api/admin/team')
+      if (response.ok) {
+        const data = await response.json()
+        setTeamMembers(data.data || [])
+      }
+    } catch (error) {
+      console.error('Failed to fetch team members:', error)
+    }
+  }
+
+  async function saveOrderSettings() {
+    setIsSavingSettings(true)
+    try {
+      const response = await api.patch(`/api/admin/orders/${orderId}`, {
+        estimated_delivery: estimatedDelivery || null,
+        assigned_to: assignedTo || null,
+      })
+      if (response.ok) {
+        fetchOrder()
+      }
+    } catch (error) {
+      console.error('Failed to save order settings:', error)
+    } finally {
+      setIsSavingSettings(false)
     }
   }
 
@@ -364,6 +412,48 @@ export default function AdminOrderDetail() {
 
         {/* Sidebar Actions */}
         <div className="space-y-6">
+          {/* Order Settings */}
+          <div className="card">
+            <h2 className="text-lg font-semibold text-surface-900 mb-4">Order Settings</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium text-surface-700 mb-1.5">
+                  <Clock className="w-4 h-4" />
+                  Estimated Delivery
+                </label>
+                <Input
+                  type="date"
+                  value={estimatedDelivery}
+                  onChange={(e) => setEstimatedDelivery(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium text-surface-700 mb-1.5">
+                  <Users className="w-4 h-4" />
+                  Assigned To
+                </label>
+                <Select
+                  value={assignedTo}
+                  onChange={(e) => setAssignedTo(e.target.value)}
+                  options={[
+                    { value: '', label: 'Unassigned' },
+                    ...teamMembers.map((m) => ({ value: m.id, label: m.name })),
+                  ]}
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full"
+                onClick={saveOrderSettings}
+                isLoading={isSavingSettings}
+              >
+                <Save className="w-4 h-4" />
+                Save Settings
+              </Button>
+            </div>
+          </div>
+
           {/* Quick Actions */}
           <div className="card">
             <h2 className="text-lg font-semibold text-surface-900 mb-4">Actions</h2>
