@@ -1,4 +1,4 @@
-name = "modelsmagix-api"
+name = "app-modelsmagix-com"
 main = "src/server/index.ts"
 compatibility_date = "2024-11-01"
 
