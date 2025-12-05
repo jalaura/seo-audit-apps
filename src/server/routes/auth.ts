@@ -2,8 +2,6 @@ import { Hono } from 'hono'
 import { Env } from '../index'
 import { createToken, verifyToken } from '../lib/jwt'
 import { hashPassword, verifyPassword, generateId, generatePassword } from '../lib/utils'
-import { createToken } from '../lib/jwt'
-import { hashPassword, verifyPassword, generateId } from '../lib/utils'
 import { authMiddleware } from '../middleware/auth'
 import { sendPasswordResetEmail } from '../services/email'
 
