@@ -1,69 +1,97 @@
-import { Routes, Route } from 'react-router-dom'
-import { AuthProvider } from './context/AuthContext'
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Search } from 'lucide-react';
 
-// Public pages
-import LandingPage from './pages/public/LandingPage'
-import LoginPage from './pages/auth/LoginPage'
-import AdminLoginPage from './pages/auth/AdminLoginPage'
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
-import ResetPasswordPage from './pages/auth/ResetPasswordPage'
-import SetPasswordPage from './pages/auth/SetPasswordPage'
+// Pages
+import { ProjectsPage } from './pages/ProjectsPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { PageDetailPage } from './pages/PageDetailPage';
 
-// Admin pages
-import AdminLayout from './pages/admin/AdminLayout'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminOrders from './pages/admin/AdminOrders'
-import AdminOrderDetail from './pages/admin/AdminOrderDetail'
+// Layout component
+function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-surface-50">
+      {/* Header */}
+      <header className="bg-white border-b border-surface-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <a href="/" className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg flex items-center justify-center">
+                <Search className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-bold text-lg text-surface-900">SEO Audit</span>
+            </a>
 
-// Client pages
-import ClientLayout from './pages/client/ClientLayout'
-import ClientDashboard from './pages/client/ClientDashboard'
-import ClientOrderDetail from './pages/client/ClientOrderDetail'
-import ClientNewOrder from './pages/client/ClientNewOrder'
+            <nav className="flex items-center gap-4">
+              <a
+                href="/"
+                className="text-sm font-medium text-surface-600 hover:text-surface-900 transition-colors"
+              >
+                Projects
+              </a>
+              <a
+                href="https://github.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-medium text-surface-600 hover:text-surface-900 transition-colors"
+              >
+                Docs
+              </a>
+            </nav>
+          </div>
+        </div>
+      </header>
 
-// Protected route wrapper
-import ProtectedRoute from './components/ProtectedRoute'
+      {/* Main content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {children}
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-surface-200 bg-white mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-surface-500">
+              SEO Audit Tool - Analyze and improve your website's SEO
+            </p>
+            <p className="text-sm text-surface-400">
+              Built with React, TypeScript, and Cloudflare
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Routes>
-        {/* Public routes */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/set-password" element={<SetPasswordPage />} />
+    <BrowserRouter>
+      <Layout>
+        <Routes>
+          {/* Projects list */}
+          <Route path="/" element={<ProjectsPage />} />
 
-        {/* Admin routes */}
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute requiredRole="admin">
-              <AdminLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<AdminDashboard />} />
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="orders/:orderId" element={<AdminOrderDetail />} />
-        </Route>
+          {/* Project dashboard */}
+          <Route path="/projects/:projectId" element={<DashboardPage />} />
 
-        {/* Client routes */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute requiredRole="client">
-              <ClientLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<ClientDashboard />} />
-          <Route path="orders/:orderId" element={<ClientOrderDetail />} />
-          <Route path="new-order" element={<ClientNewOrder />} />
-        </Route>
-      </Routes>
-    </AuthProvider>
-  )
+          {/* Page detail */}
+          <Route path="/projects/:projectId/pages/:pageId" element={<PageDetailPage />} />
+
+          {/* 404 */}
+          <Route
+            path="*"
+            element={
+              <div className="text-center py-12">
+                <h1 className="text-2xl font-bold text-surface-900 mb-2">Page Not Found</h1>
+                <p className="text-surface-500 mb-6">The page you're looking for doesn't exist.</p>
+                <a href="/" className="btn-primary">
+                  Go Home
+                </a>
+              </div>
+            }
+          />
+        </Routes>
+      </Layout>
+    </BrowserRouter>
+  );
 }
